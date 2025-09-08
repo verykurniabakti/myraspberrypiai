@@ -1,0 +1,25 @@
+import smbus2 as smbus
+from mpu6050 import mpu6050
+import time
+
+sensor = mpu6050(0x68)
+
+print("=== MPU6050 Real-Time Data ===")
+print("Press Ctrl+C to stop.\n")
+
+# Cetak header satu kali
+print("ax\tay\taz\tgx\tgy\tgz")
+
+try:
+    while True:
+        accel = sensor.get_accel_data()
+        gyro = sensor.get_gyro_data()
+
+        # Cetak nilai dalam satu baris
+        print(f"{accel['x']:.2f}\t{accel['y']:.2f}\t{accel['z']:.2f}\t"
+              f"{gyro['x']:.2f}\t{gyro['y']:.2f}\t{gyro['z']:.2f}")
+        print("-" * 50)
+        time.sleep(1)
+
+except KeyboardInterrupt:
+    print("\nData reading stopped by user.")
