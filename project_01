@@ -1,25 +1,53 @@
 import smbus2 as smbus
 from mpu6050 import mpu6050
 import time
+from datetime import datetime
+from openpyxl import Workbook
+import os
 
+# Setup sensor
 sensor = mpu6050(0x68)
 
-print("=== MPU6050 Real-Time Data ===")
-print("Press Ctrl+C to stop.\n")
+# Setup folder penyimpanan
+os.makedirs("data", exist_ok=True)
 
-# Cetak header satu kali
-print("ax\tay\taz\tgx\tgy\tgz")
+# Setup workbook Excel
+wb = Workbook()
+ws = wb.active
+ws.title = "MPU6050 Log"
+ws.append(["Tanggal", "Jam", "ax", "ay", "az", "gx", "gy", "gz", "Temp (°C)"])
+
+print("=== Logging MPU6050 Time Series ===")
+print("Tekan Ctrl+C untuk berhenti.\n")
+print("ax\tay\taz\tgx\tgy\tgz\ttemp")
 
 try:
     while True:
+        # Ambil data sensor
         accel = sensor.get_accel_data()
         gyro = sensor.get_gyro_data()
+        temp = sensor.get_temp()
+        now = datetime.now()
+        tanggal = now.strftime("%Y-%m-%d")
+        jam = now.strftime("%H:%M:%S.%f")[:-3]
 
-        # Cetak nilai dalam satu baris
+        # Tampilkan ke terminal
         print(f"{accel['x']:.2f}\t{accel['y']:.2f}\t{accel['z']:.2f}\t"
-              f"{gyro['x']:.2f}\t{gyro['y']:.2f}\t{gyro['z']:.2f}")
-        print("-" * 50)
+              f"{gyro['x']:.2f}\t{gyro['y']:.2f}\t{gyro['z']:.2f}\t{temp:.2f}")
+        print("-" * 60)
+
+        # Simpan ke Excel
+        ws.append([
+            tanggal, jam,
+            round(accel['x'], 2), round(accel['y'], 2), round(accel['z'], 2),
+            round(gyro['x'], 2), round(gyro['y'], 2), round(gyro['z'], 2),
+            round(temp, 2)
+        ])
+
         time.sleep(1)
 
 except KeyboardInterrupt:
-    print("\nData reading stopped by user.")
+    # Simpan file saat berhenti
+    filename = f"data/mpu6050_log_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+    wb.save(filename)
+    print(f"\nData saved to {filename}")
